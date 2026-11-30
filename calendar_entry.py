@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from pathlib import Path
+import json
 import sys
 
 day = date.fromisoformat(sys.argv[1])
@@ -22,3 +23,20 @@ if "--ical" in sys.argv[2:]:
         "END:VEVENT", "END:VCALENDAR",
     ]
     entry.with_suffix(".ics").write_bytes(("\r\n".join(fields) + "\r\n").encode())
+
+if "--json" in sys.argv[2:]:
+    record = {
+        "date": day.isoformat(),
+        "iso_year": iso.year,
+        "iso_week": iso.week,
+        "iso_weekday": iso.weekday,
+        "day_of_year": day.timetuple().tm_yday,
+    }
+    entry.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+if "--index" in sys.argv[2:]:
+    index = entry.parent / "README.md"
+    title = f"# {day:%Y-%m}"
+    links = set(index.read_text(encoding="utf-8").splitlines()[2:]) if index.exists() else set()
+    links.add(f"- [{day}（星期{weekday}）]({entry.name})")
+    index.write_text(title + "\n\n" + "\n".join(sorted(links)) + "\n", encoding="utf-8")
