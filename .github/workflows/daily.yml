@@ -20,10 +20,13 @@ jobs:
         run: |
           set -euo pipefail
           day=$(date +%F)
-          python3 calendar_entry.py "$day"
-          git add -- calendar/
-          if git diff --cached --quiet; then exit 0; fi
           git config user.name 'p6y6ww59m7-cloud'
           git config user.email '316860248+p6y6ww59m7-cloud@users.noreply.github.com'
-          git commit -m "Calendar entry for $day"
+          for format in markdown ical; do
+            python3 calendar_entry.py "$day" "--$format"
+            git add -- calendar/
+            if ! git diff --cached --quiet; then
+              git commit -m "$format calendar entry for $day"
+            fi
+          done
           git push origin HEAD:main
