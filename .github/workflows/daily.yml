@@ -22,11 +22,18 @@ jobs:
           day=$(date +%F)
           git config user.name 'p6y6ww59m7-cloud'
           git config user.email '316860248+p6y6ww59m7-cloud@users.noreply.github.com'
-          for format in markdown ical json index; do
-            python3 calendar_entry.py "$day" "--$format"
+          case "$(date -d "$day" +%u)" in
+            2) groups=("markdown index" "ical json") ;;
+            4|7) groups=("markdown index" "ical" "json") ;;
+            6) groups=("markdown ical json index") ;;
+            *) groups=("markdown" "ical" "json" "index") ;;
+          esac
+          for group in "${groups[@]}"; do
+            read -ra formats <<< "$group"
+            python3 calendar_entry.py "$day" "${formats[@]/#/--}"
             git add -- calendar/
             if ! git diff --cached --quiet; then
-              git commit -m "$format calendar entry for $day"
+              git commit -m "$group calendar entry for $day"
             fi
           done
           git push origin HEAD:main
